@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sportabzeichen App</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0f172a}
+    .bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+    .portrait{display:block} .landscape{display:none}
+    @media (orientation:landscape){.portrait{display:none}.landscape{display:block}}
+    .screen{position:relative;z-index:2;width:100%;height:100vh;display:none;align-items:center;justify-content:center;padding:24px;overflow:auto}
+    .screen.active{display:flex}
+    .button-wrapper{width:min(1000px,90vw);display:flex;justify-content:center;align-items:center;gap:40px;flex-wrap:wrap}
+    .glass-btn{width:min(420px,85vw);height:120px;border-radius:35px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 20px 40px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.5);color:#0f172a;font-size:3rem;font-weight:900;cursor:pointer;transition:.2s}
+    .glass-btn:hover,.small-btn:hover{transform:translateY(-3px);background:rgba(255,255,255,.28)}
+    .teacher-box{width:min(620px,92vw);padding:30px;border-radius:34px;border:2px solid rgba(255,255,255,.45);background:rgba(255,255,255,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 20px 45px rgba(0,0,0,.22);text-align:center}
+    .teacher-box h1{margin:0 0 22px;font-size:clamp(2rem,5vw,3rem);font-weight:900}
+    select{width:100%;min-height:72px;border-radius:24px;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.78);color:#0f172a;font-size:1.7rem;font-weight:900;text-align:center;padding:0 20px;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.15)}
+    .nav-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+    .small-btn,.info-btn,.material-btn,.close-btn{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 10px 24px rgba(0,0,0,.16);color:#0f172a;font-weight:900;cursor:pointer}
+    .small-btn{border-radius:18px;padding:14px 22px;font-size:1.1rem}
+    .content{position:absolute;top:28px;left:28px;right:28px;z-index:3;max-width:1050px}
+    .hello-plain{font-size:clamp(1.15rem,3.5vw,2.5rem);font-weight:900;margin:0 0 24px;text-align:left}
+    .task-list{font-size:clamp(1rem,2.2vw,1.55rem);font-weight:800;line-height:1.45;text-align:left}
+    .task-row{margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .info-btn{border-radius:14px;padding:9px 17px;font-size:1rem}
+    .material-btn{margin-top:16px;border-radius:18px;padding:14px 24px;font-size:1.25rem}
+    .top-back{position:fixed;right:22px;top:22px;z-index:5}
+    dialog{border:0;border-radius:26px;padding:0;width:min(760px,92vw);background:rgba(255,255,255,.94);box-shadow:0 28px 70px rgba(0,0,0,.35)}
+    dialog::backdrop{background:rgba(0,0,0,.35)}
+    .modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid rgba(15,23,42,.12);font-weight:900;font-size:1.4rem}
+    .modal-body{padding:22px;font-size:1.25rem;font-weight:750;line-height:1.45;white-space:pre-line}
+    .close-btn{border-radius:14px;padding:10px 14px;font-size:1rem;background:rgba(239,68,68,.18);color:#7f1d1d}
+    .material-list{display:grid;gap:18px}
+    .material-list img{width:100%;height:auto;border-radius:16px;box-shadow:0 10px 24px rgba(0,0,0,.16);background:white}
+    @media (max-width:700px){
+      .button-wrapper{gap:24px} .glass-btn{height:95px;font-size:2.2rem;border-radius:28px}
+      select{font-size:1.35rem;min-height:64px} .content{top:18px;left:18px;right:18px}
+      .top-back{right:14px;top:14px} .task-list{padding-top:54px}
+    }
+  
+    .student-box{
+      width:min(620px,92vw);
+      padding:30px;
+      border-radius:34px;
+      border:2px solid rgba(255,255,255,.45);
+      background:rgba(255,255,255,.18);
+      backdrop-filter:blur(12px);
+      -webkit-backdrop-filter:blur(12px);
+      box-shadow:0 20px 45px rgba(0,0,0,.22);
+      text-align:center;
+    }
+    .student-box h1{
+      margin:0 0 22px;
+      font-size:clamp(2rem,5vw,3rem);
+      font-weight:900;
+    }
+
+  </style>
+</head>
+<body>
+  <img src="background_portrait.jpg" class="bg portrait" alt="">
+  <img src="background_landscape.jpg" class="bg landscape" alt="">
+
+  <main id="startScreen" class="screen active">
+    <div class="button-wrapper">
+      <button class="glass-btn" onclick="showTeacherMenu()">Lehrer</button>
+      <button class="glass-btn" onclick="showStudentMenu()">Schüler</button>
+    </div>
+  </main>
+
+  <main id="teacherScreen" class="screen">
+    <div class="teacher-box">
+      <h1>Lehrer auswählen</h1>
+      <select id="teacherSelect" onchange="selectTeacher()">
+        <option value="">Kürzel wählen</option>
+      </select>
+      <div class="nav-row">
+        <button class="small-btn" onclick="showStart()">Zurück zur Startseite</button>
+      </div>
+    </div>
+  </main>
+
+  <main id="helloScreen" class="screen">
+    <button class="small-btn top-back" onclick="showTeacherMenu()">Zurück</button>
+    <div id="normalHello" class="hello-plain"></div>
+    <div id="wernerContent" class="content" style="display:none">
+      <h1 class="hello-plain">Hallo Francisca Werner</h1>
+      <div class="task-list">
+        <div>Einsatz am Sportabzeichentag (12. Juni)</div>
+        <div class="task-row">
+          <span>- 7:40 - 10:40 Uhr Riegeführer 5a</span>
+          <button class="info-btn" onclick="openWernerRiegeInfo()">Info</button>
+        </div>
+        <div class="task-row">
+          <span>- 11:00 - 11:45 Unterstützung bei Station Seilspringen A</span>
+          <button class="info-btn" onclick="openInfo('Team: Max Wöschler, Anna Ripberger, Maurer Vanessa')">Info</button>
+        </div>
+        <button class="material-btn" onclick="openMaterial()">Material</button>
+      </div>
+    </div>
+  </main>
+
+
+  <main id="studentScreen" class="screen">
+    <div class="student-box">
+      <h1>Schüler auswählen</h1>
+      <select id="studentSelect" onchange="selectStudent()">
+        <option value="">Schüler wählen</option>
+      </select>
+      <div class="nav-row">
+        <button class="small-btn" onclick="showStart()">Zurück zur Startseite</button>
+      </div>
+    </div>
+  </main>
+
+  <main id="studentInfoScreen" class="screen">
+    <button class="small-btn top-back" onclick="showStudentMenu()">Zurück</button>
+    <div id="studentContent" class="content">
+      <h1 class="hello-plain">Hallo Matilda Sofie Rößler</h1>
+      <div class="task-list">
+        <div>Einsatz am Sportabzeichentag (12. Juni)</div>
+
+        <div class="task-row">
+          <span>- 8:00 - 12:40 Station Weitwurf B</span>
+          <button class="info-btn" onclick="openInfo('Station Weitwurf B')">Info</button>
+        </div>
+
+        <button class="material-btn" onclick="openStudentMaterial()">Material</button>
+      </div>
+    </div>
+  </main>
+
+  <main id="blankScreen" class="screen"></main>
+
+  <dialog id="infoDialog">
+    <div class="modal-head">
+      <span>Info</span>
+      <button class="close-btn" onclick="closeInfo()">Schließen</button>
+    </div>
+    <div id="infoText" class="modal-body"></div>
+  </dialog>
+
+  <dialog id="materialDialog">
+    <div class="modal-head">
+      <span>Material</span>
+      <button class="close-btn" onclick="closeMaterial()">Schließen</button>
+    </div>
+    <div class="modal-body">
+      <div class="material-list">
+        <img src="AAAA.jpg" alt="AAAA" onerror="this.onerror=null;this.src='AAAA.png';">
+        <img src="BBBB.jpg" alt="BBBB" onerror="this.onerror=null;this.src='BBBB.png';">
+        <img src="CCCC.jpg" alt="CCCC" onerror="this.onerror=null;this.src='CCCC.png';">
+        <img src="DDDD.jpg" alt="DDDD" onerror="this.onerror=null;this.src='DDDD.png';">
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const teachers = [{"kuerzel": "BIN", "vorname": "Helmuth", "nachname": "Biernoth"}, {"kuerzel": "BOH", "vorname": "Duscha", "nachname": "Bohlen"}, {"kuerzel": "BOJ", "vorname": "Judith", "nachname": "Bohnacker"}, {"kuerzel": "DOL", "vorname": "Martina", "nachname": "Doll"}, {"kuerzel": "DUD", "vorname": "Lars", "nachname": "Dudenhöffer"}, {"kuerzel": "EDI", "vorname": "Michaela", "nachname": "Edin"}, {"kuerzel": "ENG", "vorname": "Andrea", "nachname": "Engewald"}, {"kuerzel": "ERT", "vorname": "Fabian", "nachname": "Ertel"}, {"kuerzel": "FAL", "vorname": "Nadine", "nachname": "Faltermann"}, {"kuerzel": "FIS", "vorname": "Iris", "nachname": "Feit"}, {"kuerzel": "FIN", "vorname": "Almuth", "nachname": "Fink-Rödel"}, {"kuerzel": "FIL", "vorname": "Lisa", "nachname": "Fischer"}, {"kuerzel": "FIX", "vorname": "Matthias", "nachname": "Fix"}, {"kuerzel": "FRE", "vorname": "Benjamin", "nachname": "Freundlich"}, {"kuerzel": "GÜN", "vorname": "Susanne", "nachname": "Günther"}, {"kuerzel": "HAJ", "vorname": "Jacqueline", "nachname": "Hagn"}, {"kuerzel": "HEI", "vorname": "Susanne", "nachname": "Heid"}, {"kuerzel": "HER", "vorname": "Hannah", "nachname": "Herrmann"}, {"kuerzel": "HEH", "vorname": "Heike", "nachname": "Herrmann"}, {"kuerzel": "HRZ", "vorname": "Oliver", "nachname": "Herz"}, {"kuerzel": "HIR", "vorname": "Scarlet", "nachname": "Hirsch"}, {"kuerzel": "HIT", "vorname": "Melanie", "nachname": "Hitzel"}, {"kuerzel": "HOE", "vorname": "Hendrikje", "nachname": "Höpner"}, {"kuerzel": "JAJ", "vorname": "Jakob", "nachname": "Janßen"}, {"kuerzel": "JON", "vorname": "Benjamin", "nachname": "Jonderko"}, {"kuerzel": "KGU", "vorname": "Gudrun", "nachname": "Kampen"}, {"kuerzel": "KOB", "vorname": "Benjamin", "nachname": "Kober-Sitter"}, {"kuerzel": "KOH", "vorname": "Thomas", "nachname": "Kohl, Dr."}, {"kuerzel": "KUO", "vorname": "Olaf", "nachname": "Kuhn"}, {"kuerzel": "LAG", "vorname": "Alexandra", "nachname": "Laag"}, {"kuerzel": "LIC", "vorname": "Leonie", "nachname": "Lichtenberger"}, {"kuerzel": "LÜC", "vorname": "Katharina", "nachname": "Lücking (Ref. RS+)"}, {"kuerzel": "LUP", "vorname": "Sabine", "nachname": "Luppert"}, {"kuerzel": "MEY", "vorname": "Angelika", "nachname": "Meyle, Dr."}, {"kuerzel": "MÜB", "vorname": "Jörg", "nachname": "Müller-Berg"}, {"kuerzel": "NOW", "vorname": "Jürgen", "nachname": "Nowotschin"}, {"kuerzel": "OBL", "vorname": "Tabea", "nachname": "Oblio"}, {"kuerzel": "PER", "vorname": "Heide", "nachname": "Peris"}, {"kuerzel": "PIE", "vorname": "Kenneth", "nachname": "Piekenbrock"}, {"kuerzel": "PÖR", "vorname": "David", "nachname": "Pörnbacher"}, {"kuerzel": "RUF", "vorname": "Nadine", "nachname": "Ruf"}, {"kuerzel": "SAS", "vorname": "Stefanie", "nachname": "Sauer"}, {"kuerzel": "SCD", "vorname": "Dorothee", "nachname": "Schehr"}, {"kuerzel": "SCH", "vorname": "Daniela", "nachname": "Scheib"}, {"kuerzel": "SCS", "vorname": "Stephanie", "nachname": "Scheidner"}, {"kuerzel": "SMF", "vorname": "Felix", "nachname": "Schmidt"}, {"kuerzel": "SMR", "vorname": "Eric", "nachname": "Schumacher"}, {"kuerzel": "SEN", "vorname": "Felix", "nachname": "Senn"}, {"kuerzel": "SIE", "vorname": "Janina", "nachname": "Siebert"}, {"kuerzel": "SIM", "vorname": "Nadja", "nachname": "Simsek"}, {"kuerzel": "SOL", "vorname": "Katharina", "nachname": "Soller"}, {"kuerzel": "SIN", "vorname": "Swantje", "nachname": "Stein"}, {"kuerzel": "STB", "vorname": "Kathrin", "nachname": "Steinbach, Dr."}, {"kuerzel": "SBG", "vorname": "Andrea", "nachname": "Steinberger"}, {"kuerzel": "STE", "vorname": "Christian", "nachname": "Steiner"}, {"kuerzel": "STI", "vorname": "Wolfgang", "nachname": "Stiegeler"}, {"kuerzel": "STÜ", "vorname": "Hendrik", "nachname": "Stübinger"}, {"kuerzel": "TRD", "vorname": "Dorothea", "nachname": "Tromp"}, {"kuerzel": "URG", "vorname": "Günter", "nachname": "Uhrig"}, {"kuerzel": "ULM", "vorname": "Andrea", "nachname": "Ulm"}, {"kuerzel": "VAL", "vorname": "Diana", "nachname": "Valderessi (Ref. RS+)"}, {"kuerzel": "VEN", "vorname": "Stephan", "nachname": "Venter"}, {"kuerzel": "WES", "vorname": "Stephanie", "nachname": "Werdelis"}, {"kuerzel": "WER", "vorname": "Francisca", "nachname": "Werner"}, {"kuerzel": "WIE", "vorname": "Ilonka", "nachname": "Wieseke"}, {"kuerzel": "WIL", "vorname": "Susanne", "nachname": "Wilhelm"}, {"kuerzel": "WIM", "vorname": "Mark", "nachname": "Willich"}, {"kuerzel": "WOF", "vorname": "Jens", "nachname": "Wolf"}, {"kuerzel": "WÖS", "vorname": "Max", "nachname": "Wöschler"}, {"kuerzel": "ZAM", "vorname": "Andrea", "nachname": "Zaum"}, {"kuerzel": "ZAE", "vorname": "Brigitte", "nachname": "Zäuner"}, {"kuerzel": "ZIC", "vorname": "Carmen", "nachname": "Zimmer"}, {"kuerzel": "ZIM", "vorname": "Jürgen", "nachname": "Zimmermann"}, {"kuerzel": "WIS", "vorname": "Aileen", "nachname": "Wiese"}, {"kuerzel": "BUS", "vorname": "Lars", "nachname": "Busch"}];
+    const teacherSelect = document.getElementById("teacherSelect");
+
+    const students = [
+      "Lisa Maurer",
+      "Angelina Fuhr",
+      "Luca Bucke",
+      "Caner Ercan",
+      "Kiana Zinser",
+      "Josephine Büchler",
+      "Anna-Maria Ripberger",
+      "Paulin Emilia Schaaf",
+      "Matilda Sofie Rößler",
+      "Ali Jan Haydari"
+    ];
+
+    const studentSelect = document.getElementById("studentSelect");
+
+    students.forEach((name) => {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      studentSelect.appendChild(option);
+    });
+
+
+    teachers.forEach((person, index) => {
+      const option = document.createElement("option");
+      option.value = index;
+      option.textContent = person.kuerzel;
+      teacherSelect.appendChild(option);
+    });
+
+    function showScreen(id){
+      document.querySelectorAll(".screen").forEach(screen => screen.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function showStart(){
+      teacherSelect.value = "";
+      if(studentSelect) studentSelect.value = "";
+      showScreen("startScreen");
+    }
+
+    function showStudentMenu(){
+      if(studentSelect) studentSelect.value = "";
+      showScreen("studentScreen");
+    }
+
+    function selectStudent(){
+      const selected = studentSelect.value;
+      if(selected === "") return;
+
+      if(selected === "Matilda Sofie Rößler"){
+        showScreen("studentInfoScreen");
+      }else{
+        document.getElementById("normalHello").style.display = "block";
+        document.getElementById("wernerContent").style.display = "none";
+        document.getElementById("normalHello").textContent = "Hallo " + selected;
+        showScreen("helloScreen");
+      }
+    }
+
+    function showTeacherMenu(){
+      teacherSelect.value = "";
+      showScreen("teacherScreen");
+    }
+
+    function showOnlyBackground(){
+      showScreen("blankScreen");
+    }
+
+    function selectTeacher(){
+      const index = teacherSelect.value;
+      if(index === "") return;
+
+      const person = teachers[index];
+      const fullName = person.vorname + " " + person.nachname;
+
+      document.getElementById("normalHello").style.display = "block";
+      document.getElementById("wernerContent").style.display = "none";
+      document.getElementById("normalHello").textContent = "Hallo " + fullName;
+
+      if(person.kuerzel === "WER"){
+        document.getElementById("normalHello").style.display = "none";
+        document.getElementById("wernerContent").style.display = "block";
+
+        document.querySelector("#wernerContent .hello-plain").textContent = "Hallo Francisca Werner";
+
+        document.querySelector("#wernerContent .task-list").innerHTML = `
+          <div>Einsatz am Sportabzeichentag (12. Juni)</div>
+
+          <div class="task-row">
+            <span>- 7:40 - 10:40 Uhr Riegeführer 5a</span>
+            <button class="info-btn" onclick="openWernerRiegeInfo()">Info</button>
+          </div>
+
+          <div class="task-row">
+            <span>- 11:00 - 11:45 Unterstützung bei Station Seilspringen A</span>
+            <button class="info-btn" onclick="openInfo('Team: Max Wöschler, Anna Ripberger, Maurer Vanessa')">Info</button>
+          </div>
+
+          <button class="material-btn" onclick="openMaterial()">Material</button>
+        `;
+      }
+
+
+      if(person.kuerzel === "WOF"){
+        document.getElementById("normalHello").style.display = "none";
+        document.getElementById("wernerContent").style.display = "block";
+
+        document.querySelector("#wernerContent .hello-plain").textContent = "Hallo Jens Wolf";
+
+        document.querySelector("#wernerContent .task-list").innerHTML = `
+          <div>Einsatz am Sportabzeichentag (12. Juni)</div>
+
+          <div class="task-row">
+            <span>- 08:00 Uhr - 11:00 Fotograf für Klassenfotos (dazwischen Fotos vom Wettbewerb)</span>
+          </div>
+
+          <button class="material-btn" onclick="openWolfMaterial()">Material</button>
+        `;
+      }
+
+
+      showScreen("helloScreen");
+    }
+
+    function openWernerRiegeInfo(){
+      openInfo("Riegeführerteam Francisca Werner, Ali Haydari, Mathilda Rößler:");
+    }
+
+    function openInfo(text){
+      document.getElementById("infoText").textContent = text;
+      document.getElementById("infoDialog").showModal();
+    }
+
+    function closeInfo(){
+      document.getElementById("infoDialog").close();
+    }
+
+    function openMaterial(){
+      const body = document.querySelector("#materialDialog .modal-body");
+
+      body.innerHTML = `
+        <div class="material-list">
+          <img src="AAAA.jpg" alt="AAAA" onerror="this.onerror=null;this.src='AAAA.png';">
+          <img src="BBBB.jpg" alt="BBBB" onerror="this.onerror=null;this.src='BBBB.png';">
+          <img src="CCCC.jpg" alt="CCCC" onerror="this.onerror=null;this.src='CCCC.png';">
+          <img src="DDDD.jpg" alt="DDDD" onerror="this.onerror=null;this.src='DDDD.png';">
+        </div>
+      `;
+
+      document.getElementById("materialDialog").showModal();
+    }
+
+
+    function openWolfMaterial(){
+      const body = document.querySelector("#materialDialog .modal-body");
+
+      body.innerHTML = `
+        <div class="material-list">
+          <img src="AAAA.jpg" alt="AAAA" onerror="this.onerror=null;this.src='AAAA.png';">
+        </div>
+      `;
+
+      document.getElementById("materialDialog").showModal();
+    }
+
+
+
+    function openStudentMaterial(){
+      const body = document.querySelector("#materialDialog .modal-body");
+
+      body.innerHTML = `
+        <div class="material-list">
+          <img src="AAAA.jpg" alt="AAAA" onerror="this.onerror=null;this.src='AAAA.png';">
+          <img src="EEEE.jpg" alt="EEEE" onerror="this.onerror=null;this.src='EEEE.png';">
+        </div>
+      `;
+
+      document.getElementById("materialDialog").showModal();
+    }
+
+    function closeMaterial(){
+      document.getElementById("materialDialog").close();
+    }
+  </script>
+</body>
+</html>
